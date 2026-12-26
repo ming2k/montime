@@ -1,4 +1,4 @@
-use crate::history::{History, xdg_path};
+use crate::history::{History, xdg_paths};
 use std::{
     fs,
     path::PathBuf,
@@ -65,11 +65,22 @@ impl Settings {
             sound,
         })
     }
-    fn path() -> Option<PathBuf> {
-        xdg_path("XDG_CONFIG_HOME", ".config", "settings")
+    fn paths() -> Option<(PathBuf, PathBuf)> {
+        xdg_paths("XDG_CONFIG_HOME", ".config", "settings")
     }
     pub fn load() -> Option<Self> {
-        Self::read(&Self::path()?)
+        let (path, legacy) = Self::paths()?;
+        Self::load_from(&path, &legacy)
+    }
+    fn load_from(path: &std::path::Path, legacy: &std::path::Path) -> Option<Self> {
+        if path.exists() {
+            return Self::read(path);
+        }
+        let settings = Self::read(legacy)?;
+        if let Err(err) = settings.write(path) {
+            eprintln!("无法导入旧版设置：{err}");
+        }
+        Some(settings)
     }
     fn read(path: &std::path::Path) -> Option<Self> {
         let s = fs::read_to_string(path).ok()?;
@@ -78,7 +89,8 @@ impl Settings {
         Self::parse([a, b, c, d], e.parse().ok()?)
     }
     pub fn save(self) -> std::io::Result<()> {
-        let path = Self::path().ok_or_else(|| std::io::Error::other("No config directory"))?;
+        let (path, _) =
+            Self::paths().ok_or_else(|| std::io::Error::other("No config directory"))?;
         self.write(&path)
     }
     fn write(self, path: &std::path::Path) -> std::io::Result<()> {
@@ -196,7 +208,7 @@ mod tests {
     #[test]
     fn saved_preferences_round_trip() {
         let dir = std::env::temp_dir().join(format!(
-            "pomodoro-test-{}-{}",
+            "montime-test-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -208,6 +220,14 @@ mod tests {
         let settings = Settings::parse(["28.71", "4.2", "18", "5"], false).unwrap();
         settings.write(&path).unwrap();
         assert_eq!(Settings::read(&path), Some(settings));
+        let new = dir.join("montime/settings");
+        assert_eq!(Settings::load_from(&new, &path), Some(settings));
+        assert_eq!(Settings::read(&new), Some(settings));
+        Settings::default().write(&new).unwrap();
+        assert_eq!(Settings::load_from(&new, &path), Some(Settings::default()));
+        assert_eq!(Settings::read(&path), Some(settings));
+        fs::remove_file(&new).unwrap();
+        fs::remove_dir(new.parent().unwrap()).unwrap();
         fs::write(&path, "0 NaN 15 4 true").unwrap();
         assert_eq!(Settings::read(&path), None);
         fs::remove_file(path).unwrap();

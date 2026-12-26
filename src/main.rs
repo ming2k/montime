@@ -115,7 +115,7 @@ impl View {
     ) -> Option<Screen> {
         let mut next = None;
         f.row().width(width).cross(Center).gap(4.).show(|f| {
-            f.text("番茄钟").size(18.).weight(600.).flex(1.).show();
+            f.text("山时").size(18.).weight(600.).flex(1.).show();
             if icon_button(
                 f,
                 "sound",
@@ -352,7 +352,7 @@ impl View {
 }
 
 fn config() -> Result<Config, RunError> {
-    Ok(Config::new("番茄钟")?
+    Ok(Config::new("山时")?
         .app_id(desktop::APP_ID)?
         .size(WIDTH, HEIGHT))
 }
@@ -370,7 +370,7 @@ fn tick(t: &mut Timer, now: Instant) {
 
 // A hidden window may receive no frames. Keep the title current even then.
 fn run_timer(timer: &Mutex<Timer>, changes: mpsc::Receiver<()>) {
-    let mut previous = String::from("番茄钟");
+    let mut previous = String::from("山时");
     loop {
         let (title, wait) = {
             let mut t = timer.lock().unwrap();
@@ -443,7 +443,7 @@ mod tests {
     #[test]
     #[ignore = "requires a Simplified Chinese font visible to Fontconfig"]
     fn chinese_glyphs_render_distinctly() {
-        let glyph = Cell::new("番");
+        let glyph = Cell::new("山");
         let mut app = HeadlessApp::new(
             Config::new("字体").unwrap().size(96, 96),
             HeadlessConfig::cpu().with_scale(2.),
@@ -453,7 +453,7 @@ mod tests {
         )
         .unwrap();
         let mut frames = Vec::new();
-        for c in ["番", "茄", "钟", "专", "注", "开", "始"] {
+        for c in ["山", "时", "专", "注", "开", "始"] {
             glyph.set(c);
             app.step_frames(2, 0.016).unwrap();
             let pixels = app.read_pixels().unwrap();

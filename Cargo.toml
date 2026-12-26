@@ -1,11 +1,11 @@
 [package]
-name = "pomodoro"
-version = "0.0.1"
+name = "montime"
+version = "0.0.2"
 edition = "2024"
 rust-version = "1.85"
 license = "Apache-2.0"
 description = "A Wayland focus timer with automatic breaks and local focus history"
-repository = "https://github.com/ming2k/pomodoro"
+repository = "https://github.com/ming2k/montime"
 
 [dependencies]
 optics-app = { git = "https://github.com/ming2k/optics", rev = "9f05ee8edde1f9cbfa4cbf7612f367a50106e3ae", features = ["static"] }

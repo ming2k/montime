@@ -1,11 +1,11 @@
-use rusqlite::Connection;
+use rusqlite::{Connection, OpenFlags};
 use std::{
     fs,
     path::{Path, PathBuf},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-pub fn xdg_path(variable: &str, fallback: &str, file: &str) -> Option<PathBuf> {
+pub fn xdg_paths(variable: &str, fallback: &str, file: &str) -> Option<(PathBuf, PathBuf)> {
     let absolute = |name: &str| {
         std::env::var_os(name)
             .map(PathBuf::from)
@@ -13,7 +13,7 @@ pub fn xdg_path(variable: &str, fallback: &str, file: &str) -> Option<PathBuf> {
     };
     absolute(variable)
         .or_else(|| absolute("HOME").map(|p| p.join(fallback)))
-        .map(|p| p.join("pomodoro").join(file))
+        .map(|p| (p.join("montime").join(file), p.join("pomodoro").join(file)))
 }
 
 #[derive(Default, Clone, Copy, Debug, PartialEq)]
@@ -31,20 +31,49 @@ pub struct History {
 }
 impl History {
     pub fn load() -> Self {
-        let path = xdg_path("XDG_DATA_HOME", ".local/share", "focus.sqlite3");
-        let Some(path) = path else {
+        let Some((path, legacy)) = xdg_paths("XDG_DATA_HOME", ".local/share", "focus.sqlite3")
+        else {
             return Self {
                 error: true,
                 ..Self::default()
             };
         };
-        Self::open(&path).unwrap_or_else(|e| {
-            eprintln!("无法读取专注记录 {e}");
-            Self {
-                error: true,
-                ..Self::default()
-            }
-        })
+        Self::import_legacy(&path, &legacy)
+            .and_then(|()| Self::open(&path))
+            .unwrap_or_else(|e| {
+                eprintln!("无法读取专注记录 {e}");
+                Self {
+                    error: true,
+                    ..Self::default()
+                }
+            })
+    }
+    fn import_legacy(path: &Path, legacy: &Path) -> Result<(), Box<dyn std::error::Error>> {
+        if path.try_exists()? || !legacy.is_file() {
+            return Ok(());
+        }
+        // Take a consistent SQLite snapshot even if the old app is still running.
+        let source = Connection::open_with_flags(legacy, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        if !source.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='focus')",
+            [],
+            |row| row.get::<_, bool>(0),
+        )? {
+            return Ok(());
+        }
+        source.prepare("SELECT finished_at, seconds FROM focus LIMIT 0")?;
+        fs::create_dir_all(path.parent().unwrap())?;
+        let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+        let name = tmp.to_str().ok_or("无效的历史记录路径")?;
+        fs::File::create_new(&tmp)?;
+        let result = source
+            .execute("VACUUM INTO ?1", [name])
+            .map(|_| fs::hard_link(&tmp, path));
+        let _ = fs::remove_file(tmp);
+        match result? {
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+            result => Ok(result?),
+        }
     }
     fn open(path: &Path) -> Result<Self, Box<dyn std::error::Error>> {
         fs::create_dir_all(path.parent().unwrap())?;
@@ -138,7 +167,7 @@ mod tests {
     #[test]
     fn only_completed_sessions_survive_reset_and_restart() {
         let dir = std::env::temp_dir().join(format!(
-            "pomodoro-history-{}-{}",
+            "montime-history-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -187,6 +216,32 @@ mod tests {
         fs::remove_file(path).unwrap();
         fs::remove_dir(dir).unwrap();
     }
+    #[test]
+    fn import_preserves_old_database_and_never_overwrites_new_history() {
+        let root = std::env::temp_dir().join(format!(
+            "montime-import-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let old = root.join("pomodoro/focus.sqlite3");
+        let new = root.join("montime/focus.sqlite3");
+        let mut previous = History::open(&old).unwrap();
+        previous.record(SystemTime::now(), 60);
+        History::import_legacy(&new, &old).unwrap();
+        let mut current = History::open(&new).unwrap();
+        assert_eq!(current.total, previous.total);
+        current.record(SystemTime::now(), 120);
+        drop(current);
+        drop(previous);
+        History::import_legacy(&new, &old).unwrap();
+        assert_eq!(History::open(&new).unwrap().total.seconds, 180);
+        assert_eq!(History::open(&old).unwrap().total.seconds, 60);
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn local_day_boundaries_and_retry() {
         let db = Connection::open_in_memory().unwrap();

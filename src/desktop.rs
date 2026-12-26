@@ -8,8 +8,8 @@ use dbus::{
 use optics_app::window;
 use std::{env, thread, time::Duration};
 
-pub const APP_ID: &str = "io.github.ming2k.pomodoro";
-const OBJECT: &str = "/io/github/ming2k/pomodoro";
+pub const APP_ID: &str = "com.hihusky.montime";
+const OBJECT: &str = "/com/hihusky/montime";
 const APPLICATION: &str = "org.freedesktop.Application";
 const TIMEOUT: Duration = Duration::from_secs(2);
 
@@ -36,7 +36,7 @@ pub fn primary_instance() -> Result<bool, dbus::Error> {
         let proxy = bus.with_proxy(APP_ID, OBJECT, TIMEOUT);
         let result: Result<(), _> = proxy.method_call(APPLICATION, "Activate", (data,));
         if let Err(err) = result {
-            eprintln!("番茄钟已运行，无法激活窗口：{err}");
+            eprintln!("山时已运行，无法激活窗口：{err}");
         }
         return Ok(false);
     }
@@ -69,14 +69,14 @@ pub fn primary_instance() -> Result<bool, dbus::Error> {
 
 pub fn title(t: &Timer) -> String {
     if !t.started && t.phase == Phase::Focus {
-        return "番茄钟".into();
+        return "山时".into();
     }
     let paused = if t.started && !t.running {
         "已暂停 · "
     } else {
         ""
     };
-    format!("{paused}{} · {} · 番茄钟", t.clock(), t.phase.name())
+    format!("{paused}{} · {} · 山时", t.clock(), t.phase.name())
 }
 
 // A slow or unavailable notification daemon must never hold the timer lock.
@@ -108,7 +108,7 @@ fn send_notification(phase: Phase, clock: &str) -> Result<(), dbus::Error> {
         "org.freedesktop.Notifications",
         "Notify",
         (
-            "番茄钟",
+            "山时",
             0u32,
             APP_ID,
             summary,
@@ -131,18 +131,18 @@ mod tests {
     fn title_tracks_pause_phase_and_reset() {
         let mut t = Timer::new(Settings::default());
         let now = Instant::now();
-        assert_eq!(title(&t), "番茄钟");
+        assert_eq!(title(&t), "山时");
         t.toggle(now);
-        assert_eq!(title(&t), "25:00 · 专注 · 番茄钟");
+        assert_eq!(title(&t), "25:00 · 专注 · 山时");
         let later = now + Duration::from_millis(1250);
         t.tick(later);
         t.toggle(later);
-        assert_eq!(title(&t), "已暂停 · 24:59 · 专注 · 番茄钟");
+        assert_eq!(title(&t), "已暂停 · 24:59 · 专注 · 山时");
         t.toggle(later);
         t.advance(None);
-        assert_eq!(title(&t), "05:00 · 短休息 · 番茄钟");
+        assert_eq!(title(&t), "05:00 · 短休息 · 山时");
         t.reset();
-        assert_eq!(title(&t), "番茄钟");
+        assert_eq!(title(&t), "山时");
     }
 
     #[test]

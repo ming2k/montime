@@ -1,8 +1,8 @@
-# <img src="data/icons/hicolor/scalable/apps/io.github.ming2k.pomodoro.svg" width="40" alt=""> 番茄钟
+# <img src="data/icons/hicolor/scalable/apps/com.hihusky.montime.svg" width="40" alt=""> Montime · 山时
 
-基于 [Optics](https://github.com/ming2k/optics) 的 Linux 桌面计时器。点击「开始」后自动在专注和休息之间切换。窗口被遮挡时仍会计时，退出应用后停止计时。
+基于 [Optics](https://github.com/ming2k/optics) 的 Linux 桌面番茄钟。点击「开始」后自动在专注和休息之间切换。窗口被遮挡时仍会计时，退出应用后停止计时。
 
-![番茄钟主界面、统计页和设置页](docs/preview.png)
+![山时主界面、统计页和设置页](docs/preview.png)
 
 ## 桌面集成
 
@@ -18,7 +18,7 @@
 - 橙点表示当前专注，绿点表示本轮已完成的专注。跳过不计入完成次数。左侧重置键只重置计时和本轮进度，保留历史。
 - 计时期间没有滴答声。休息结束时用上行双音提示回到任务，短休开始时用下行双音提示放下手头工作，长休开始时用低音长尾提示可以离开桌面。固定的声音对应关系便于不看屏幕也能判断阶段。
 - 右上角扬声器控制自动提示。开启时立即试听当前阶段，关闭时停止播放。开启提示后，点击「开始」会响铃，暂停时响一声低沉的木质敲击音，继续时音调升高。两声各约 0.4 秒，静音时均不播放。设置页可单独试听，静音时仍可主动试听。
-- 右上角调节键打开设置。分钟支持小数，时长舍入到秒。保存后保留正在运行或已暂停的倒计时。按 Esc 取消。设置保存在 `$XDG_CONFIG_HOME/pomodoro/settings`，默认位于 `~/.config/pomodoro/settings`。
+- 右上角调节键打开设置。分钟支持小数，时长舍入到秒。保存后保留正在运行或已暂停的倒计时。按 Esc 取消。设置保存在 `$XDG_CONFIG_HOME/montime/settings`，默认位于 `~/.config/montime/settings`。
 
 ## 专注记录
 
@@ -26,7 +26,9 @@
 
 每次自然结束的专注会保存完成时间和本次专注的秒数。暂停、休息和未完成的专注不计入时长。跨午夜的专注按本地完成日期归类。退出后保留历史，未完成的倒计时不会恢复。
 
-按 [XDG 基础目录规范](https://specifications.freedesktop.org/basedir/latest/) 将个人历史存入 `$XDG_DATA_HOME/pomodoro/focus.sqlite3`，默认位置为 `~/.local/share/pomodoro/focus.sqlite3`。配置和历史分开保存。若 XDG 变量为空或使用相对路径，则使用默认位置。
+按 [XDG 基础目录规范](https://specifications.freedesktop.org/basedir/latest/) 将个人历史存入 `$XDG_DATA_HOME/montime/focus.sqlite3`，默认位置为 `~/.local/share/montime/focus.sqlite3`。配置和历史分开保存。若 XDG 变量为空或使用相对路径，则使用默认位置。
+
+从 v0.0.1 升级时，山时会在首次启动时分别导入旧版 `pomodoro` 目录中的设置和专注记录。已有的 `montime` 文件优先，旧文件会保留。
 
 ## 构建与运行
 
@@ -38,22 +40,22 @@
 
 ```sh
 cargo build --locked --release
-./target/release/pomodoro
+./target/release/montime
 ```
 
 Cargo 按锁文件获取 Optics 0.0.124，默认将其静态链接到程序。无需另外克隆 Optics。SQLite 和其他系统库由发行版提供。
 
 ## 发行版打包
 
-桌面资源位于 [data](data)，应用 ID 为 `io.github.ming2k.pomodoro`。下表以 `/usr` 为安装前缀。
+桌面资源位于 [data](data)，应用 ID 为 `com.hihusky.montime`。下表以 `/usr` 为安装前缀。
 
 | 上游文件 | 安装位置 |
 | --- | --- |
-| `target/release/pomodoro` | `/usr/bin/pomodoro` |
-| `data/io.github.ming2k.pomodoro.desktop` | `/usr/share/applications/` |
-| `data/io.github.ming2k.pomodoro.metainfo.xml` | `/usr/share/metainfo/` |
+| `target/release/montime` | `/usr/bin/montime` |
+| `data/com.hihusky.montime.desktop` | `/usr/share/applications/` |
+| `data/com.hihusky.montime.metainfo.xml` | `/usr/share/metainfo/` |
 | `data/icons/hicolor/` | `/usr/share/icons/hicolor/`，保留尺寸和 `apps` 子目录 |
-| `LICENSE`、`THIRD_PARTY_NOTICES` | `/usr/share/licenses/pomodoro/` |
+| `LICENSE`、`THIRD_PARTY_NOTICES` | `/usr/share/licenses/montime/` |
 
 图标提供可缩放 SVG 和 16、24、32、48、64、128、256、512 像素的 PNG。AppStream 默认截图对应 [docs/preview.png](docs/preview.png)。桌面文件、图标、AppStream、Wayland 和 D-Bus 使用同一个应用 ID。发行版自行管理安装、升级和卸载。
 
