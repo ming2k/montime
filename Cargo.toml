@@ -1,13 +1,14 @@
 [package]
 name = "pomodoro"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 rust-version = "1.85"
 license = "Apache-2.0"
 
 [dependencies]
 optics-app = { path = "../optics/crates/optics-app" }
 alsa = "0.11"
+rusqlite = "0.32.1"
 
 [build-dependencies]
 optics-build = { path = "../optics/crates/optics-build" }

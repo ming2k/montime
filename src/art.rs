@@ -1,6 +1,6 @@
 use optics_app::{
-    ui::{Color, IconId, IconPath as Path, VectorIcon as Icon},
-    Frame,
+    Ui,
+    ui::{Color, IconId, IconPath as Path, Theme, VectorIcon as Icon},
 };
 
 pub fn paper() -> Color {
@@ -24,8 +24,21 @@ pub struct Art {
     pub sound: [IconId; 2],
 }
 impl Art {
-    pub fn new(f: &mut Frame) -> Self {
-        let mut register = |icon: Icon| f.register_icon(&icon).unwrap_or_default();
+    pub fn register(ui: &mut Ui) -> Option<Self> {
+        ui.set_theme(
+            Theme::light()
+                .with_bg(paper())
+                .with_fg(ink())
+                .with_accent(accent())
+                .with_surface_sunken(Color::rgb(232, 236, 227))
+                .with_hover(Color::rgb(228, 234, 224))
+                .with_border(Color::rgb(204, 213, 202))
+                .with_corner_radius(22.)
+                .with_font_size(16.)
+                .with_icon_size(25.),
+        );
+
+        let mut register = |icon: Icon| ui.register_icon(&icon);
         let scene = Icon::new()
             .fill_colored(Path::new().circle(12., 12., 12.), Color::rgb(239, 234, 218))
             .fill_colored(
@@ -81,8 +94,8 @@ impl Art {
             .line_to(7., 15.)
             .line_to(3., 15.)
             .close();
-        Self {
-            landscape: register(scene),
+        Some(Self {
+            landscape: register(scene)?,
             settings: register(
                 Icon::new().stroke(
                     Path::new()
@@ -97,7 +110,7 @@ impl Art {
                         .move_to(17., 17.)
                         .line_to(21., 17.),
                 ),
-            ),
+            )?,
             reset: register(
                 Icon::new().stroke(
                     Path::new()
@@ -108,7 +121,7 @@ impl Art {
                         .cubic_to(6., 1., 20., 2., 20., 12.)
                         .cubic_to(20., 21., 8., 23., 4.5, 15.),
                 ),
-            ),
+            )?,
             skip: register(
                 Icon::new().stroke(
                     Path::new()
@@ -119,7 +132,7 @@ impl Art {
                         .move_to(19., 5.)
                         .line_to(19., 19.),
                 ),
-            ),
+            )?,
             sound: [
                 register(
                     Icon::new().stroke(
@@ -130,7 +143,7 @@ impl Art {
                             .move_to(16., 15.)
                             .line_to(21., 10.),
                     ),
-                ),
+                )?,
                 register(
                     Icon::new().stroke(
                         speaker
@@ -139,8 +152,8 @@ impl Art {
                             .move_to(18., 6.)
                             .quad_to(24., 12., 18., 18.),
                     ),
-                ),
+                )?,
             ],
-        }
+        })
     }
 }

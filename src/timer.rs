@@ -1,7 +1,8 @@
+use crate::history::{History, xdg_path};
 use std::{
     fs,
     path::PathBuf,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -9,6 +10,12 @@ pub enum Phase {
     Focus,
     Short,
     Long,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cue {
+    Stage(Phase),
+    Pause,
+    Resume,
 }
 impl Phase {
     pub fn name(self) -> &'static str {
@@ -59,11 +66,7 @@ impl Settings {
         })
     }
     fn path() -> Option<PathBuf> {
-        std::env::var_os("XDG_CONFIG_HOME")
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute())
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-            .map(|p| p.join("pomodoro/settings"))
+        xdg_path("XDG_CONFIG_HOME", ".config", "settings")
     }
     pub fn load() -> Option<Self> {
         Self::read(&Self::path()?)
@@ -92,7 +95,8 @@ impl Settings {
 pub struct Timer {
     pub settings: Settings,
     pub phase: Phase,
-    pub total: u32,
+    pub history: History,
+    phase_length: Duration,
     pub completed: u32,
     pub remaining: Duration,
     pub running: bool,
@@ -104,7 +108,8 @@ impl Timer {
         Self {
             settings,
             phase: Phase::Focus,
-            total: 0,
+            history: History::default(),
+            phase_length: Duration::from_secs(settings.seconds[0]),
             completed: 0,
             remaining: Duration::from_secs(settings.seconds[0]),
             running: false,
@@ -112,31 +117,43 @@ impl Timer {
             started: false,
         }
     }
+    pub fn reset(&mut self) {
+        let history = std::mem::take(&mut self.history);
+        *self = Self::new(self.settings);
+        self.history = history;
+    }
     fn duration(&self) -> Duration {
         Duration::from_secs(self.settings.seconds[self.phase as usize])
     }
     pub fn configure(&mut self, s: Settings) {
         self.settings = s;
         if !self.started {
-            self.remaining = self.duration()
+            self.phase_length = self.duration();
+            self.remaining = self.phase_length
         }
     }
     pub fn toggle_sound(&mut self) -> Option<Phase> {
         self.settings.sound = !self.settings.sound;
         self.settings.sound.then_some(self.phase)
     }
-    pub fn toggle(&mut self, now: Instant) -> Option<Phase> {
-        let cue = (!self.started && self.settings.sound).then_some(self.phase);
+    pub fn toggle(&mut self, now: Instant) -> Option<Cue> {
+        let cue = if self.running {
+            Cue::Pause
+        } else if self.started {
+            Cue::Resume
+        } else {
+            Cue::Stage(self.phase)
+        };
         self.running = !self.running;
         self.last = now;
         self.started = true;
-        cue
+        self.settings.sound.then_some(cue)
     }
-    pub fn advance(&mut self, finished: bool) {
+    pub fn advance(&mut self, finished: Option<SystemTime>) {
         self.phase = match self.phase {
             Phase::Focus => {
-                if finished {
-                    self.total += 1;
+                if let Some(end) = finished {
+                    self.history.record(end, self.phase_length.as_secs());
                     self.completed += 1;
                 }
                 if self.completed >= self.settings.rounds {
@@ -148,7 +165,8 @@ impl Timer {
             }
             _ => Phase::Focus,
         };
-        self.remaining = self.duration();
+        self.phase_length = self.duration();
+        self.remaining = self.phase_length;
         self.started = self.running;
     }
     pub fn tick(&mut self, now: Instant) -> Option<Phase> {
@@ -160,7 +178,7 @@ impl Timer {
         let mut cue = None;
         while delta >= self.remaining {
             delta -= self.remaining;
-            self.advance(true);
+            self.advance(Some(SystemTime::now() - delta));
             cue = Some(self.phase);
         }
         self.remaining -= delta;
@@ -196,19 +214,21 @@ mod tests {
         fs::remove_dir(dir).unwrap();
     }
     #[test]
-    fn enabling_sound_previews_current_phase_and_resume_is_quiet() {
+    fn toggle_cues_follow_state_and_mute() {
         let mut t = Timer::new(Settings::default());
         let now = Instant::now();
         assert_eq!(t.toggle_sound(), None);
         assert_eq!(t.toggle(now), None);
         assert_eq!(t.toggle_sound(), Some(Phase::Focus));
-        assert_eq!(t.toggle(now), None);
-        assert_eq!(t.toggle(now), None);
+        assert_eq!(t.toggle(now), Some(Cue::Pause));
+        assert_eq!(t.toggle(now), Some(Cue::Resume));
         assert_eq!(t.toggle_sound(), None);
+        assert_eq!(t.toggle(now), None);
+        assert_eq!(t.toggle(now), None);
         assert_eq!(t.tick(now + Duration::from_secs(1500)), None);
         assert_eq!(t.toggle_sound(), Some(Phase::Short));
         let mut fresh = Timer::new(Settings::default());
-        assert_eq!(fresh.toggle(now), Some(Phase::Focus));
+        assert_eq!(fresh.toggle(now), Some(Cue::Stage(Phase::Focus)));
     }
     #[test]
     fn full_cycle_and_late_frames() {
@@ -220,7 +240,7 @@ mod tests {
         assert_eq!(t.clock(), "05:00");
         assert_eq!(t.tick(at(1800)), Some(Phase::Focus));
         assert_eq!(t.tick(at(6901)), Some(Phase::Long));
-        assert_eq!((t.completed, t.total), (0, 4));
+        assert_eq!((t.completed, t.history.total.count), (0, 4));
         assert_eq!(t.clock(), "14:59");
         assert_eq!(t.tick(at(7800)), Some(Phase::Focus));
     }
@@ -247,8 +267,8 @@ mod tests {
         let s = Settings::parse(["2.17", "1", "15", "2"], true).unwrap();
         t.configure(s);
         assert_eq!(t.clock(), "02:10");
-        t.advance(false);
-        assert_eq!(t.total, 0);
+        t.advance(None);
+        assert_eq!(t.history.total.count, 0);
         assert_eq!(t.clock(), "01:00");
         assert_eq!(
             Settings::parse(s.fields().each_ref().map(String::as_str), true),
