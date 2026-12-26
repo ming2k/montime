@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ming2k.pomodoro</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <name>Pomodoro</name>
+  <name xml:lang="zh-CN">番茄钟</name>
+  <summary>Alternate focused work with timed breaks</summary>
+  <summary xml:lang="zh-CN">安排专注与休息，回顾每天的专注时长</summary>
+  <developer id="io.github.ming2k">
+    <name>Pomodoro contributors</name>
+    <name xml:lang="zh-CN">番茄钟贡献者</name>
+  </developer>
+  <description>
+    <p>Start a focus session and let Pomodoro switch to a break when time is up.
+    Choose the length of each session and how often to take a longer break.
+    Desktop notifications and optional chimes let you keep working in another window.</p>
+    <p xml:lang="zh-CN">开始专注后，番茄钟会在倒计时结束时自动切换到休息。你可以调整每个阶段的时长和长休息的间隔。在其他窗口工作时，桌面通知和可选的提示音会提醒你切换节奏。</p>
+    <p>Review completed sessions for today, the past seven days and all time.
+    Your history stays on this device. The interface is in Simplified Chinese.</p>
+    <p xml:lang="zh-CN">查看今天、近七天和累计完成的专注次数与时长。记录保存在本机。</p>
+  </description>
+  <launchable type="desktop-id">io.github.ming2k.pomodoro.desktop</launchable>
+  <provides>
+    <binary>pomodoro</binary>
+  </provides>
+  <categories>
+    <category>Utility</category>
+    <category>Clock</category>
+  </categories>
+  <url type="homepage">https://github.com/ming2k/pomodoro</url>
+  <url type="bugtracker">https://github.com/ming2k/pomodoro/issues</url>
+  <url type="vcs-browser">https://github.com/ming2k/pomodoro</url>
+  <screenshots>
+    <screenshot type="default">
+      <image type="source" width="1080" height="510">https://raw.githubusercontent.com/ming2k/pomodoro/06403e58f8bd0cb23a06510ba87aa2418ff8d039/docs/preview.png</image>
+      <caption>Timer, focus history and session settings</caption>
+      <caption xml:lang="zh-CN">倒计时、专注统计和计时设置</caption>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#305b4b</color>
+    <color type="primary" scheme_preference="dark">#93aa99</color>
+  </branding>
+  <releases>
+    <release version="0.0.1" date="2026-12-26">
+      <description>
+        <p>First release with customizable focus sessions, automatic breaks, desktop notifications and local focus history.</p>
+        <p xml:lang="zh-CN">首个版本支持自定义专注时长、自动切换休息、桌面通知和本地专注统计。</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

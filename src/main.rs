@@ -1,5 +1,6 @@
 mod art;
 mod bell;
+mod desktop;
 mod history;
 mod timer;
 
@@ -59,9 +60,7 @@ fn icon_button(f: &mut Frame, id: &str, label: &str, icon: IconId) -> bool {
 impl View {
     fn frame(&mut self, f: &mut Frame, input: &Input, t: &mut Timer, art: &Art) {
         let now = Instant::now();
-        if let Some(p) = t.tick(now) {
-            f.emit_feedback(bell::feedback(Cue::Stage(p)));
-        }
+        tick(t, now);
         let (w, h) = input.display_size();
         let width = (w - 60.).min(420.);
         let before = (t.phase, t.running, t.settings);
@@ -354,21 +353,38 @@ impl View {
 
 fn config() -> Result<Config, RunError> {
     Ok(Config::new("番茄钟")?
-        .app_id("pomodoro")?
+        .app_id(desktop::APP_ID)?
         .size(WIDTH, HEIGHT))
 }
 
-// A hidden window may receive no frames. Wake on a phase deadline or a
-// timer change, and stop when the application drops its sender.
+// The frame and worker paths share one locked timer. Only the first caller
+// crossing a deadline gets the phase change, including when sound is muted.
+fn tick(t: &mut Timer, now: Instant) {
+    if let Some(phase) = t.tick(now) {
+        if t.settings.sound {
+            bell::ring(Cue::Stage(phase));
+        }
+        desktop::notify(phase, t.clock());
+    }
+}
+
+// A hidden window may receive no frames. Keep the title current even then.
 fn run_timer(timer: &Mutex<Timer>, changes: mpsc::Receiver<()>) {
+    let mut previous = String::from("番茄钟");
     loop {
-        let wait = {
+        let (title, wait) = {
             let mut t = timer.lock().unwrap();
-            if let Some(p) = t.tick(Instant::now()) {
-                bell::ring(Cue::Stage(p));
-            }
-            t.running.then_some(t.remaining)
+            tick(&mut t, Instant::now());
+            let wait = t.running.then(|| {
+                let nanos = (t.remaining.as_nanos() - 1) % 1_000_000_000 + 1;
+                std::time::Duration::from_nanos(nanos as u64)
+            });
+            (desktop::title(&t), wait)
         };
+        if previous != title {
+            previous.clone_from(&title);
+            window::post_to_main_thread(move || window::set_title(&title));
+        }
         let disconnected = match wait {
             Some(d) => changes.recv_timeout(d) == Err(mpsc::RecvTimeoutError::Disconnected),
             None => changes.recv().is_err(),
@@ -380,6 +396,11 @@ fn run_timer(timer: &Mutex<Timer>, changes: mpsc::Receiver<()>) {
 }
 
 fn main() -> Result<(), RunError> {
+    match desktop::primary_instance() {
+        Ok(false) => return Ok(()),
+        Ok(true) => {}
+        Err(err) => eprintln!("无法注册桌面会话，继续独立运行：{err}"),
+    }
     let config = config()?;
     let mut state = Timer::new(Settings::load().unwrap_or_default());
     state.history = History::load();
@@ -392,14 +413,15 @@ fn main() -> Result<(), RunError> {
         Application::builder(config)
             .on_start(|host| {
                 window::window_set_min_size(WIDTH, HEIGHT);
+                desktop::activate_on_start();
                 Art::register(&mut host.ui()).is_some_and(|icons| art.set(icons).is_ok())
             })
             .on_feedback(bell::on_feedback)
             .run(|f, i| {
                 let mut t = timer.lock().unwrap();
-                let before = (t.running, t.phase);
+                let before = (t.running, t.phase, t.started, t.settings);
                 view.frame(f, i, &mut t, art.get().expect("startup registered icons"));
-                if before != (t.running, t.phase) {
+                if before != (t.running, t.phase, t.started, t.settings) {
                     // A pending wake already covers the latest state.
                     let _ = wake.try_send(());
                 }

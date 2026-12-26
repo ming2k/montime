@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Pomodoro
+Name[zh]=番茄钟
+GenericName=Focus Timer
+GenericName[zh]=专注计时器
+Comment=Alternate focus sessions with breaks and track your progress
+Comment[zh]=交替安排专注和休息，查看专注记录
+Keywords=Pomodoro;Focus;Timer;Break;
+Keywords[zh]=番茄;专注;计时;倒计时;休息;Pomodoro;
+Exec=pomodoro
+Icon=io.github.ming2k.pomodoro
+Terminal=false
+X-GNOME-UsesNotifications=true
+Categories=Utility;Clock;

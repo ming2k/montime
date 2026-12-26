@@ -1,14 +1,17 @@
 [package]
 name = "pomodoro"
-version = "0.1.0"
+version = "0.0.1"
 edition = "2024"
 rust-version = "1.85"
 license = "Apache-2.0"
+description = "A Wayland focus timer with automatic breaks and local focus history"
+repository = "https://github.com/ming2k/pomodoro"
 
 [dependencies]
-optics-app = { path = "../optics/crates/optics-app" }
+optics-app = { git = "https://github.com/ming2k/optics", rev = "9f05ee8edde1f9cbfa4cbf7612f367a50106e3ae", features = ["static"] }
 alsa = "0.11"
+dbus = "0.9"
 rusqlite = "0.32.1"
 
 [build-dependencies]
-optics-build = { path = "../optics/crates/optics-build" }
+optics-build = { git = "https://github.com/ming2k/optics", rev = "9f05ee8edde1f9cbfa4cbf7612f367a50106e3ae" }

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>番茄钟</title>
+  <defs>
+    <linearGradient id="skin" x2="0" y2="1">
+      <stop stop-color="#f68a59"/>
+      <stop offset="1" stop-color="#d65239"/>
+    </linearGradient>
+    <clipPath id="dial">
+      <circle cx="64" cy="72" r="39"/>
+    </clipPath>
+  </defs>
+
+  <path fill="#ad412e" d="M8 69C8 37 33 21 64 29C95 21 120 37 120 69C120 102 96 124 64 121C32 124 8 102 8 69Z"/>
+  <path fill="url(#skin)" d="M8 66C8 35 33 18 64 26C95 18 120 35 120 66C120 98 96 120 64 117C32 120 8 98 8 66Z"/>
+
+  <circle cx="64" cy="71" r="41" fill="#c84b32"/>
+  <circle cx="64" cy="72" r="39" fill="#fff6df"/>
+  <g clip-path="url(#dial)">
+    <path fill="#b8c8ac" d="M24 83C36 82 40 73 49 75S63 86 75 81S93 74 104 77V112H24Z"/>
+    <path fill="#82a28b" d="M24 90C50 96 63 84 76 84S94 77 104 79V112H24Z"/>
+    <path fill="#557a6b" d="M24 83C38 80 46 88 60 90S81 98 94 102V112H24Z"/>
+    <path fill="#305b4b" d="M32 107C54 104 58 97 73 95S93 85 104 86V112H32Z"/>
+  </g>
+
+  <path d="M64 40V44M32 72H36M92 72H96" stroke="#ac8a62" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M47 58L64 72L85 51" fill="none" stroke="#273d36" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="64" cy="72" r="6" fill="#e56c43"/>
+
+  <path fill="none" stroke="#305b4b" stroke-width="8" stroke-linecap="round" d="M64 24Q62 14 69 9"/>
+  <path fill="#557a6b" d="M64 28C52 29 38 24 33 10C49 9 61 14 64 28Z"/>
+  <path fill="#305b4b" d="M64 28C68 16 83 12 97 14C90 27 78 31 64 28Z"/>
+</svg>

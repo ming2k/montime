@@ -182,7 +182,7 @@ impl Timer {
             cue = Some(self.phase);
         }
         self.remaining -= delta;
-        cue.filter(|_| self.settings.sound)
+        cue
     }
     pub fn clock(&self) -> String {
         let s = self.remaining.as_nanos().div_ceil(1_000_000_000);
@@ -225,7 +225,7 @@ mod tests {
         assert_eq!(t.toggle_sound(), None);
         assert_eq!(t.toggle(now), None);
         assert_eq!(t.toggle(now), None);
-        assert_eq!(t.tick(now + Duration::from_secs(1500)), None);
+        assert_eq!(t.tick(now + Duration::from_secs(1500)), Some(Phase::Short));
         assert_eq!(t.toggle_sound(), Some(Phase::Short));
         let mut fresh = Timer::new(Settings::default());
         assert_eq!(fresh.toggle(now), Some(Cue::Stage(Phase::Focus)));
@@ -257,7 +257,10 @@ mod tests {
         t.tick(resume);
         assert_eq!(t.clock(), "24:59");
         t.toggle(resume);
-        assert_eq!(t.tick(resume + Duration::from_secs(1499)), None);
+        assert_eq!(
+            t.tick(resume + Duration::from_secs(1499)),
+            Some(Phase::Short)
+        );
         assert_eq!(t.phase, Phase::Short);
         assert_eq!(t.clock(), "02:30");
     }

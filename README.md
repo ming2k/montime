@@ -1,8 +1,15 @@
-# 番茄钟
+# <img src="data/icons/hicolor/scalable/apps/io.github.ming2k.pomodoro.svg" width="40" alt=""> 番茄钟
 
 基于 [Optics](https://github.com/ming2k/optics) 的 Linux 桌面计时器。点击「开始」后自动在专注和休息之间切换。窗口被遮挡时仍会计时，退出应用后停止计时。
 
 ![番茄钟主界面、统计页和设置页](docs/preview.png)
+
+## 桌面集成
+
+- 窗口标题显示剩余时间、阶段和暂停状态，切换窗口时也能看到倒计时。
+- 阶段自然结束时发送桌面通知。静音只关闭铃声。手动跳过、暂停和试听不会发送通知。
+- 同一 D-Bus 会话内只运行一个实例。再次启动时会把启动器提供的 Wayland 激活令牌转交给已有窗口。是否切换焦点由合成器决定。
+- 缺少会话总线时，计时器仍可独立运行，单实例和桌面通知不可用。显示通知需要桌面环境提供通知服务。
 
 ## 节奏与提示
 
@@ -23,18 +30,47 @@
 
 ## 构建与运行
 
-需要 Linux Wayland、Vulkan 1.3、中文字体、ALSA 和 SQLite 3.38+ 开发库、Rust 1.85+ 工具链、pkg-config、libclang 以及 Optics 的原生构建依赖。项目使用同级目录 `../optics` 中的 Rust 绑定和 Meson 构建产物，已验证版本为 0.0.124。
+运行需要 Linux Wayland、Vulkan 1.3 驱动和中文字体。构建需要 Rust 1.85+、Git、pkg-config、Meson 1.8+、Ninja、支持 C23 `#embed` 的编译器、libclang、slangc 和 spirv-val，以及以下开发文件。
 
-若同级目录尚未准备好 Optics，在本项目根目录执行以下命令。
+- Wayland、wayland-protocols、libxkbcommon、Vulkan、libsystemd
+- Fontconfig、FreeType、HarfBuzz、FriBidi
+- ALSA、SQLite 3.38+、D-Bus
 
 ```sh
-git clone https://github.com/ming2k/optics ../optics
-git -C ../optics checkout --detach 9f05ee8e
-meson setup ../optics/build ../optics
-meson compile -C ../optics/build
+cargo build --locked --release
+./target/release/pomodoro
 ```
 
-已有 Optics 构建时直接运行 `cargo run`。运行 `cargo test` 可在无窗口环境检查计时、设置、音频波形和界面交互。使用 `cargo test audio_output -- --ignored` 会通过默认 ALSA 设备依次播放三个提示音。
+Cargo 按锁文件获取 Optics 0.0.124，默认将其静态链接到程序。无需另外克隆 Optics。SQLite 和其他系统库由发行版提供。
+
+## 发行版打包
+
+桌面资源位于 [data](data)，应用 ID 为 `io.github.ming2k.pomodoro`。下表以 `/usr` 为安装前缀。
+
+| 上游文件 | 安装位置 |
+| --- | --- |
+| `target/release/pomodoro` | `/usr/bin/pomodoro` |
+| `data/io.github.ming2k.pomodoro.desktop` | `/usr/share/applications/` |
+| `data/io.github.ming2k.pomodoro.metainfo.xml` | `/usr/share/metainfo/` |
+| `data/icons/hicolor/` | `/usr/share/icons/hicolor/`，保留尺寸和 `apps` 子目录 |
+| `LICENSE`、`THIRD_PARTY_NOTICES` | `/usr/share/licenses/pomodoro/` |
+
+图标提供可缩放 SVG 和 16、24、32、48、64、128、256、512 像素的 PNG。AppStream 默认截图对应 [docs/preview.png](docs/preview.png)。桌面文件、图标、AppStream、Wayland 和 D-Bus 使用同一个应用 ID。发行版自行管理安装、升级和卸载。
+
+```sh
+desktop-file-validate data/*.desktop
+appstreamcli validate --strict --no-net data/*.metainfo.xml
+```
+
+## 测试
+
+运行 `cargo test --locked` 检查计时、设置、历史记录、音频波形和界面交互。使用独立的会话总线运行以下测试，以模拟通知服务并验证重复启动。
+
+```sh
+dbus-run-session -- cargo test --locked desktop_session -- --ignored
+```
+
+运行 `cargo test audio_output -- --ignored` 会通过默认 ALSA 设备播放声音。
 
 ### 中文字体与测试环境
 
