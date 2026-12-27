@@ -1,3 +1,4 @@
+use crate::i18n::LANG;
 use crate::timer::{Cue, Phase};
 use alsa::{
     Direction, ValueOr,
@@ -129,7 +130,7 @@ pub fn ring(cue: Cue) {
     let generation = GENERATION.fetch_add(1, Ordering::Relaxed) + 1;
     std::thread::spawn(move || {
         if let Err(e) = play(cue, generation) {
-            eprintln!("铃声播放失败 {e}")
+            eprintln!("{}: {e}", LANG.audio())
         }
     });
 }

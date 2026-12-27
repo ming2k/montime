@@ -1,3 +1,4 @@
+use crate::i18n::LANG;
 use crate::timer::{Phase, Timer};
 use dbus::{
     arg::{PropMap, Variant, prop_cast},
@@ -36,7 +37,7 @@ pub fn primary_instance() -> Result<bool, dbus::Error> {
         let proxy = bus.with_proxy(APP_ID, OBJECT, TIMEOUT);
         let result: Result<(), _> = proxy.method_call(APPLICATION, "Activate", (data,));
         if let Err(err) = result {
-            eprintln!("山时已运行，无法激活窗口：{err}");
+            eprintln!("{}: {err}", LANG.activation());
         }
         return Ok(false);
     }
@@ -69,21 +70,26 @@ pub fn primary_instance() -> Result<bool, dbus::Error> {
 
 pub fn title(t: &Timer) -> String {
     if !t.started && t.phase == Phase::Focus {
-        return "山时".into();
+        return LANG.app().into();
     }
     let paused = if t.started && !t.running {
-        "已暂停 · "
+        LANG.paused()
     } else {
         ""
     };
-    format!("{paused}{} · {} · 山时", t.clock(), t.phase.name())
+    format!(
+        "{paused}{} · {} · {}",
+        t.clock(),
+        LANG.phase(t.phase),
+        LANG.app()
+    )
 }
 
 // A slow or unavailable notification daemon must never hold the timer lock.
 pub fn notify(phase: Phase, clock: String) {
     thread::spawn(move || {
         if let Err(err) = send_notification(phase, &clock) {
-            eprintln!("无法发送桌面通知：{err}");
+            eprintln!("{}: {err}", LANG.notification());
         }
     });
 }
@@ -96,11 +102,11 @@ fn send_notification(phase: Phase, clock: &str) -> Result<(), dbus::Error> {
         TIMEOUT,
     );
     let summary = match phase {
-        Phase::Focus => "休息结束，开始专注",
-        Phase::Short => "专注完成，休息一下",
-        Phase::Long => "本轮完成，开始长休息",
+        Phase::Focus => LANG.focus_notice(),
+        Phase::Short => LANG.short_notice(),
+        Phase::Long => LANG.long_notice(),
     };
-    let body = format!("{} · {clock}", phase.name());
+    let body = format!("{} · {clock}", LANG.phase(phase));
     let mut hints = PropMap::new();
     hints.insert("desktop-entry".into(), Variant(Box::new(APP_ID.to_owned())));
     hints.insert("suppress-sound".into(), Variant(Box::new(true)));
@@ -108,7 +114,7 @@ fn send_notification(phase: Phase, clock: &str) -> Result<(), dbus::Error> {
         "org.freedesktop.Notifications",
         "Notify",
         (
-            "山时",
+            LANG.app(),
             0u32,
             APP_ID,
             summary,
@@ -124,25 +130,43 @@ fn send_notification(phase: Phase, clock: &str) -> Result<(), dbus::Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::timer::Settings;
+    use crate::{i18n::Language, timer::Settings};
     use std::time::Instant;
 
     #[test]
     fn title_tracks_pause_phase_and_reset() {
         let mut t = Timer::new(Settings::default());
         let now = Instant::now();
-        assert_eq!(title(&t), "山时");
+        assert_eq!(title(&t), LANG.app());
         t.toggle(now);
-        assert_eq!(title(&t), "25:00 · 专注 · 山时");
+        assert_eq!(
+            title(&t),
+            match *LANG {
+                Language::En => "25:00 · Focus · Montime",
+                Language::Zh => "25:00 · 专注 · 山时",
+            }
+        );
         let later = now + Duration::from_millis(1250);
         t.tick(later);
         t.toggle(later);
-        assert_eq!(title(&t), "已暂停 · 24:59 · 专注 · 山时");
+        assert_eq!(
+            title(&t),
+            match *LANG {
+                Language::En => "Paused · 24:59 · Focus · Montime",
+                Language::Zh => "已暂停 · 24:59 · 专注 · 山时",
+            }
+        );
         t.toggle(later);
         t.advance(None);
-        assert_eq!(title(&t), "05:00 · 短休息 · 山时");
+        assert_eq!(
+            title(&t),
+            match *LANG {
+                Language::En => "05:00 · Short break · Montime",
+                Language::Zh => "05:00 · 短休息 · 山时",
+            }
+        );
         t.reset();
-        assert_eq!(title(&t), "山时");
+        assert_eq!(title(&t), LANG.app());
     }
 
     #[test]
@@ -184,8 +208,14 @@ mod tests {
                 i32,
             ) = msg.read_all().unwrap();
             assert_eq!(icon, APP_ID);
-            assert_eq!(summary, "专注完成，休息一下");
-            assert_eq!(body, "短休息 · 05:00");
+            assert_eq!(summary, LANG.short_notice());
+            assert_eq!(
+                body,
+                match *LANG {
+                    Language::En => "Short break · 05:00",
+                    Language::Zh => "短休息 · 05:00",
+                }
+            );
             assert_eq!(
                 prop_cast::<String>(&hints, "desktop-entry").unwrap(),
                 APP_ID

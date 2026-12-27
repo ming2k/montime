@@ -1,4 +1,5 @@
 use crate::history::{History, xdg_paths};
+use crate::i18n::LANG;
 use std::{
     fs,
     path::PathBuf,
@@ -17,16 +18,6 @@ pub enum Cue {
     Pause,
     Resume,
 }
-impl Phase {
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Focus => "专注",
-            Self::Short => "短休息",
-            Self::Long => "长休息",
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Settings {
     pub seconds: [u64; 3],
@@ -78,7 +69,7 @@ impl Settings {
         }
         let settings = Self::read(legacy)?;
         if let Err(err) = settings.write(path) {
-            eprintln!("无法导入旧版设置：{err}");
+            eprintln!("{}: {err}", LANG.import_settings());
         }
         Some(settings)
     }

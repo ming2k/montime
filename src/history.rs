@@ -1,3 +1,4 @@
+use crate::i18n::LANG;
 use rusqlite::{Connection, OpenFlags};
 use std::{
     fs,
@@ -41,7 +42,7 @@ impl History {
         Self::import_legacy(&path, &legacy)
             .and_then(|()| Self::open(&path))
             .unwrap_or_else(|e| {
-                eprintln!("无法读取专注记录 {e}");
+                eprintln!("{}: {e}", LANG.load_history());
                 Self {
                     error: true,
                     ..Self::default()
@@ -64,7 +65,7 @@ impl History {
         source.prepare("SELECT finished_at, seconds FROM focus LIMIT 0")?;
         fs::create_dir_all(path.parent().unwrap())?;
         let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
-        let name = tmp.to_str().ok_or("无效的历史记录路径")?;
+        let name = tmp.to_str().ok_or(LANG.bad_path())?;
         fs::File::create_new(&tmp)?;
         let result = source
             .execute("VACUUM INTO ?1", [name])
@@ -127,7 +128,7 @@ impl History {
         self.total.seconds += seconds;
         if let Err(e) = self.flush() {
             self.error = true;
-            eprintln!("无法保存专注记录 {e}");
+            eprintln!("{}: {e}", LANG.save_history());
         }
     }
     fn flush(&mut self) -> rusqlite::Result<()> {

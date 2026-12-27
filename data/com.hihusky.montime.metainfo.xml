@@ -17,8 +17,8 @@
     Desktop notifications and optional chimes let you keep working in another window.</p>
     <p xml:lang="zh-CN">开始专注后，山时会在倒计时结束时自动切换到休息。你可以调整每个阶段的时长和长休息的间隔。在其他窗口工作时，桌面通知和可选的提示音会提醒你切换节奏。</p>
     <p>Review completed sessions for today, the past seven days and all time.
-    Your history stays on this device. The interface is in Simplified Chinese.</p>
-    <p xml:lang="zh-CN">查看今天、近七天和累计完成的专注次数与时长。记录保存在本机。</p>
+    Your history stays on this device. The interface supports English and Simplified Chinese.</p>
+    <p xml:lang="zh-CN">查看今天、近七天和累计完成的专注次数与时长。记录保存在本机。界面支持英文和简体中文。</p>
   </description>
   <launchable type="desktop-id">com.hihusky.montime.desktop</launchable>
   <replaces>

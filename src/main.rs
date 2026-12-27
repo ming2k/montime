@@ -2,10 +2,12 @@ mod art;
 mod bell;
 mod desktop;
 mod history;
+mod i18n;
 mod timer;
 
 use art::{Art, accent, muted, paper};
 use history::{History, Stats};
+use i18n::LANG;
 use optics_app::{
     Application, Config, Frame, Input, RunError,
     ui::{Align::Center, Color, IconId, TextBuf, key},
@@ -88,7 +90,7 @@ impl View {
                     }
                 };
                 if self.save_error {
-                    f.label("无法保存设置，本次运行仍然有效");
+                    f.label(LANG.unsaved());
                 }
                 next
             });
@@ -115,14 +117,14 @@ impl View {
     ) -> Option<Screen> {
         let mut next = None;
         f.row().width(width).cross(Center).gap(4.).show(|f| {
-            f.text("山时").size(18.).weight(600.).flex(1.).show();
+            f.text(LANG.app()).size(18.).weight(600.).flex(1.).show();
             if icon_button(
                 f,
                 "sound",
                 if t.settings.sound {
-                    "静音"
+                    LANG.mute()
                 } else {
-                    "开启铃声"
+                    LANG.unmute()
                 },
                 art.sound[t.settings.sound as usize],
             ) {
@@ -133,14 +135,14 @@ impl View {
                 }
                 self.save_error = t.settings.save().is_err();
             }
-            if icon_button(f, "settings", "设置", art.settings) {
+            if icon_button(f, "settings", LANG.settings(), art.settings) {
                 next = Some(Screen::Settings(fields(t.settings)))
             }
         });
         f.spacer(if compact { 20. } else { 44. });
         f.icon(art.landscape, if compact { 108. } else { 144. });
         f.spacer(24.);
-        f.text(t.phase.name()).size(19.).color(accent()).show();
+        f.text(LANG.phase(t.phase)).size(19.).color(accent()).show();
         f.text(&t.clock())
             .size(if compact { 76. } else { 88. })
             .weight(300.)
@@ -165,15 +167,15 @@ impl View {
         });
         f.spacer(if compact { 26. } else { 44. });
         f.row().gap(16.).cross(Center).show(|f| {
-            if icon_button(f, "reset", "重置本轮", art.reset) {
+            if icon_button(f, "reset", LANG.reset(), art.reset) {
                 t.reset()
             }
             let label = if t.running {
-                "暂停"
+                LANG.pause()
             } else if t.started {
-                "继续"
+                LANG.resume()
             } else {
-                "开始"
+                LANG.start()
             };
             if f.action(label)
                 .id("toggle")
@@ -186,20 +188,16 @@ impl View {
                     f.emit_feedback(bell::feedback(cue));
                 }
             }
-            if icon_button(f, "skip", "跳过此阶段", art.skip) {
+            if icon_button(f, "skip", LANG.skip(), art.skip) {
                 t.advance(None);
             }
         });
         f.spacer(if compact { 12. } else { 22. });
-        let label = if t.history.error {
-            format!("记录未保存 · 本地计数 {}", t.history.total.count)
-        } else {
-            format!("累计专注 {} 次  ›", t.history.total.count)
-        };
+        let label = LANG.history(t.history.total.count, t.history.error);
         if f.action(&label)
             .id("history")
             .subtle()
-            .tooltip("查看专注统计")
+            .tooltip(LANG.show_history())
             .height(34.)
             .show()
             .clicked
@@ -225,7 +223,7 @@ impl View {
             match t.history.summary() {
                 Ok(summary) => *rows = summary,
                 Err(e) => {
-                    eprintln!("读取统计失败 {e}");
+                    eprintln!("{}: {e}", LANG.read_stats());
                     t.history.error = true;
                     rows[2] = t.history.total;
                 }
@@ -234,27 +232,23 @@ impl View {
         }
         window::schedule_wake_ms(60_000);
         let close = f.row().width(width).cross(Center).show_flat(|f| {
-            f.text("专注统计").size(22.).weight(600.).flex(1.).show();
-            f.action("返回").subtle().show().clicked
+            f.text(LANG.stats()).size(22.).weight(600.).flex(1.).show();
+            f.action(LANG.back()).subtle().show().clicked
         });
         f.spacer(32.);
         f.icon(art.landscape, 84.);
         f.spacer(28.);
-        for (title, stat) in ["今日", "近 7 天", "累计"].iter().zip(rows.iter()) {
+        for (title, stat) in [LANG.today(), LANG.week(), LANG.all()]
+            .iter()
+            .zip(rows.iter())
+        {
             f.row().width(width).cross(Center).gap(8.).show(|f| {
                 f.text(title).size(16.).flex(1.).show();
-                f.text(&format!("{} 次", stat.count))
+                f.text(&LANG.count(stat.count))
                     .size(16.)
                     .weight(600.)
                     .show();
-                let s = stat.seconds;
-                let time = if s >= 3600 {
-                    format!("{} 小时 {} 分", s / 3600, s / 60 % 60)
-                } else if s % 60 > 0 {
-                    format!("{} 分 {} 秒", s / 60, s % 60)
-                } else {
-                    format!("{} 分钟", s / 60)
-                };
+                let time = LANG.duration(stat.seconds);
                 f.text(&time)
                     .width(130.)
                     .align(Center)
@@ -266,9 +260,9 @@ impl View {
         }
         f.spacer(12.);
         f.text(if t.history.error {
-            "历史记录不可用，统计可能不完整"
+            LANG.incomplete()
         } else {
-            "按完成日期统计，仅计入完整专注"
+            LANG.by_date()
         })
         .color(muted())
         .size(14.)
@@ -284,15 +278,19 @@ impl View {
         save_error: &mut bool,
     ) -> bool {
         let mut cancel = f.row().width(width).cross(Center).show_flat(|f| {
-            f.text("计时设置").size(22.).weight(600.).flex(1.).show();
-            f.action("取消").subtle().show().clicked
+            f.text(LANG.timer_settings())
+                .size(22.)
+                .weight(600.)
+                .flex(1.)
+                .show();
+            f.action(LANG.cancel()).subtle().show().clicked
         });
         f.spacer(24.);
         for (i, (title, hint)) in [
-            ("专注", "1–90 分钟"),
-            ("短休息", "1–30 分钟"),
-            ("长休息", "1–60 分钟"),
-            ("长休息间隔", "2–8 轮"),
+            (LANG.focus(), LANG.focus_range()),
+            (LANG.short(), LANG.short_range()),
+            (LANG.long(), LANG.long_range()),
+            (LANG.interval(), LANG.rounds()),
         ]
         .iter()
         .enumerate()
@@ -310,9 +308,9 @@ impl View {
         }
         f.spacer(12.);
         f.row().width(width).cross(Center).gap(4.).show(|f| {
-            f.text("试听").flex(1.).show();
+            f.text(LANG.preview()).flex(1.).show();
             for p in [Phase::Focus, Phase::Short, Phase::Long] {
-                if f.action(p.name()).subtle().show().clicked {
+                if f.action(LANG.preview_name(p)).subtle().show().clicked {
                     f.emit_feedback(bell::feedback(Cue::Stage(p)))
                 }
             }
@@ -321,19 +319,19 @@ impl View {
         let values = draft.each_ref().map(|v| v.as_str());
         let parsed = Settings::parse(values.each_ref().map(|v| v.as_ref()), t.settings.sound);
         let note = if parsed.is_none() {
-            "请按范围填写，轮数需为整数"
+            LANG.invalid()
         } else if t.started {
-            "当前倒计时不变，下阶段使用新时长"
+            LANG.pending()
         } else {
-            "分钟可填小数，计时精确到秒"
+            LANG.decimal()
         };
         f.text(note).size(14.).color(muted()).show();
         f.spacer(22.);
         f.row().gap(16.).cross(Center).show(|f| {
-            if f.action("恢复默认").subtle().show().clicked {
+            if f.action(LANG.defaults()).subtle().show().clicked {
                 *draft = fields(Settings::default())
             }
-            if f.action("保存")
+            if f.action(LANG.save())
                 .primary()
                 .size(132., 46.)
                 .disabled(parsed.is_none())
@@ -352,7 +350,7 @@ impl View {
 }
 
 fn config() -> Result<Config, RunError> {
-    Ok(Config::new("山时")?
+    Ok(Config::new(LANG.app())?
         .app_id(desktop::APP_ID)?
         .size(WIDTH, HEIGHT))
 }
@@ -370,7 +368,7 @@ fn tick(t: &mut Timer, now: Instant) {
 
 // A hidden window may receive no frames. Keep the title current even then.
 fn run_timer(timer: &Mutex<Timer>, changes: mpsc::Receiver<()>) {
-    let mut previous = String::from("山时");
+    let mut previous = String::from(LANG.app());
     loop {
         let (title, wait) = {
             let mut t = timer.lock().unwrap();
@@ -399,7 +397,7 @@ fn main() -> Result<(), RunError> {
     match desktop::primary_instance() {
         Ok(false) => return Ok(()),
         Ok(true) => {}
-        Err(err) => eprintln!("无法注册桌面会话，继续独立运行：{err}"),
+        Err(err) => eprintln!("{}: {err}", LANG.session()),
     }
     let config = config()?;
     let mut state = Timer::new(Settings::load().unwrap_or_default());
@@ -459,7 +457,7 @@ mod tests {
             let pixels = app.read_pixels().unwrap();
             assert!(
                 !frames.contains(&pixels),
-                "重复字形 {c}，请检查 Fontconfig 中文字体和 XDG_DATA_HOME"
+                "Duplicate glyph {c}. Check Chinese fonts and XDG_DATA_HOME"
             );
             frames.push(pixels);
         }
@@ -500,16 +498,16 @@ mod tests {
         step(&mut app);
         assert_eq!(app.pixel_size(), (360, 510));
         assert!(app.find(Label, "25:00").is_some());
-        app.click(Button, "累计专注 0 次  ›").unwrap();
+        app.click(Button, &LANG.history(0, false)).unwrap();
         step(&mut app);
-        assert!(app.find(Label, "近 7 天").is_some());
+        assert!(app.find(Label, LANG.week()).is_some());
         if sound {
             app.press_key(key::ESCAPE, 0).unwrap();
         } else {
-            app.click(Button, "返回").unwrap();
+            app.click(Button, LANG.back()).unwrap();
         }
         step(&mut app);
-        for action in ["开始", "暂停", "继续", "暂停"] {
+        for action in [LANG.start(), LANG.pause(), LANG.resume(), LANG.pause()] {
             app.click(Button, action).unwrap();
             step(&mut app);
         }
@@ -527,31 +525,29 @@ mod tests {
         } else {
             assert!(feedback.borrow().is_empty());
         }
-        app.click(Button, "设置").unwrap();
+        app.click(Button, LANG.settings()).unwrap();
         step(&mut app);
-        app.activate(Button, "短休息").unwrap();
+        app.activate(Button, LANG.preview_name(Phase::Short))
+            .unwrap();
         step(&mut app);
         assert_eq!(
             *feedback.borrow(),
             [bell::feedback(Cue::Stage(Phase::Short))]
         );
-        app.type_into(TextField, "专注", "0").unwrap();
+        app.type_into(TextField, LANG.focus(), "0").unwrap();
         step(&mut app);
-        assert!(app.find(Label, "请按范围填写，轮数需为整数").is_some());
-        app.click(Button, "恢复默认").unwrap();
+        assert!(app.find(Label, LANG.invalid()).is_some());
+        app.click(Button, LANG.defaults()).unwrap();
         step(&mut app);
-        assert!(
-            app.find(Label, "当前倒计时不变，下阶段使用新时长")
-                .is_some()
-        );
+        assert!(app.find(Label, LANG.pending()).is_some());
         app.resize(480, 660).unwrap();
         step(&mut app);
         if sound {
-            app.click(Button, "取消").unwrap();
+            app.click(Button, LANG.cancel()).unwrap();
         } else {
             app.press_key(key::ESCAPE, 0).unwrap();
         }
         step(&mut app);
-        assert!(app.find(Button, "继续").is_some());
+        assert!(app.find(Button, LANG.resume()).is_some());
     }
 }

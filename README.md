@@ -1,81 +1,97 @@
-# <img src="data/icons/hicolor/scalable/apps/com.hihusky.montime.svg" width="40" alt=""> Montime · 山时
+# <img src="data/icons/hicolor/scalable/apps/com.hihusky.montime.svg" width="40" alt=""> Montime
 
-基于 [Optics](https://github.com/ming2k/optics) 的 Linux 桌面番茄钟。点击「开始」后自动在专注和休息之间切换。窗口被遮挡时仍会计时，退出应用后停止计时。
+English · [简体中文](README.zh.md)
 
-![山时主界面、统计页和设置页](docs/preview.png)
+Montime is a Pomodoro timer for Linux desktops built with [Optics](https://github.com/ming2k/optics). Click **Start** to alternate automatically between focus sessions and breaks. The timer keeps running when another window covers it and stops when you quit.
 
-## 桌面集成
+![Montime timer, focus history and settings](docs/preview.en.png)
 
-- 窗口标题显示剩余时间、阶段和暂停状态，切换窗口时也能看到倒计时。
-- 阶段自然结束时发送桌面通知。静音只关闭铃声。手动跳过、暂停和试听不会发送通知。
-- 同一 D-Bus 会话内只运行一个实例。再次启动时会把启动器提供的 Wayland 激活令牌转交给已有窗口。是否切换焦点由合成器决定。
-- 缺少会话总线时，计时器仍可独立运行，单实例和桌面通知不可用。显示通知需要桌面环境提供通知服务。
+## Language
 
-## 节奏与提示
+Montime supports English and Simplified Chinese. At startup it uses the first nonempty value of `MONTIME_LANG`, `LC_ALL`, `LC_MESSAGES` and `LANG`, in that order. Chinese locales such as `zh`, `zh_CN.UTF-8` and `zh-Hans` select Simplified Chinese. English is the default for all other locales and when no locale is set.
 
-默认专注 25 分钟，短休 5 分钟，每完成 4 次专注长休 15 分钟。固定间隔能省去反复决定何时休息的步骤。[Biwer 等人的研究](https://doi.org/10.1111/bjep.12593)比较了 24/6、12/3 和自主休息，不能据此确定所有人的最佳时长。可以按任务和个人感受调整。
+To override the language of the interface, window title and notifications, quit any running instance and use one of these commands.
 
-- 橙点表示当前专注，绿点表示本轮已完成的专注。跳过不计入完成次数。左侧重置键只重置计时和本轮进度，保留历史。
-- 计时期间没有滴答声。休息结束时用上行双音提示回到任务，短休开始时用下行双音提示放下手头工作，长休开始时用低音长尾提示可以离开桌面。固定的声音对应关系便于不看屏幕也能判断阶段。
-- 右上角扬声器控制自动提示。开启时立即试听当前阶段，关闭时停止播放。开启提示后，点击「开始」会响铃，暂停时响一声低沉的木质敲击音，继续时音调升高。两声各约 0.4 秒，静音时均不播放。设置页可单独试听，静音时仍可主动试听。
-- 右上角调节键打开设置。分钟支持小数，时长舍入到秒。保存后保留正在运行或已暂停的倒计时。按 Esc 取消。设置保存在 `$XDG_CONFIG_HOME/montime/settings`，默认位于 `~/.config/montime/settings`。
+```sh
+MONTIME_LANG=en montime
+MONTIME_LANG=zh montime
+```
 
-## 专注记录
+## Desktop integration
 
-默认窗口为 360 × 510 逻辑像素，可以放大。点击首页底部的「累计专注」查看今日、近 7 天（含今天）和累计的专注次数与时长。打开统计页时计时继续运行。
+- The window title shows the remaining time, current phase and pause status, so you can check the timer in the window switcher.
+- Montime sends a desktop notification when a phase ends on its own. Muting silences the chimes only. Skipping, pausing and previewing sounds never trigger notifications.
+- Only one instance runs per D-Bus session. A second launch forwards the launcher's Wayland activation token to the existing window. The compositor decides whether to give it focus.
+- Without a session bus, the timer still works, but single-instance handling and desktop notifications are unavailable. Notifications also require a desktop notification service.
 
-每次自然结束的专注会保存完成时间和本次专注的秒数。暂停、休息和未完成的专注不计入时长。跨午夜的专注按本地完成日期归类。退出后保留历史，未完成的倒计时不会恢复。
+## Sessions and sounds
 
-按 [XDG 基础目录规范](https://specifications.freedesktop.org/basedir/latest/) 将个人历史存入 `$XDG_DATA_HOME/montime/focus.sqlite3`，默认位置为 `~/.local/share/montime/focus.sqlite3`。配置和历史分开保存。若 XDG 变量为空或使用相对路径，则使用默认位置。
+The default schedule gives you 25 minutes of focus and a 5-minute break, with a 15-minute break after every fourth completed session. Fixed intervals save you from deciding when to stop each time. [Biwer et al.](https://doi.org/10.1111/bjep.12593) compared 24/6 and 12/3 schedules with self-directed breaks. The study does not establish a single best schedule for everyone. Adjust the intervals to suit your work.
 
-从 v0.0.1 升级时，山时会在首次启动时分别导入旧版 `pomodoro` 目录中的设置和专注记录。已有的 `montime` 文件优先，旧文件会保留。
+- An orange dot marks the current focus session. Green dots mark completed sessions in this cycle. Skipped sessions do not count. The reset button on the left clears the timer and cycle progress while preserving your history.
+- The timer runs silently between cues. Two rising tones signal a return to focus, two falling tones announce a short break, and a low, lingering tone marks a long break.
+- Use the speaker button to toggle sounds. Turning sounds on previews the current phase. Turning them off stops playback. With sounds enabled, **Start** plays a chime, **Pause** plays a low wooden tap and **Resume** plays a higher tap. Each tap lasts about 0.4 seconds. You can preview the chimes in settings even while muted.
+- Open settings with the sliders button at the top right. Decimal minutes are rounded to the nearest second. Saving keeps a running or paused countdown intact. Press Esc to cancel. Settings live in `$XDG_CONFIG_HOME/montime/settings`, which defaults to `~/.config/montime/settings`.
 
-## 构建与运行
+## Focus history
 
-运行需要 Linux Wayland、Vulkan 1.3 驱动和中文字体。构建需要 Rust 1.85+、Git、pkg-config、Meson 1.8+、Ninja、支持 C23 `#embed` 的编译器、libclang、slangc 和 spirv-val，以及以下开发文件。
+The window starts at 360 × 510 logical pixels and can be enlarged. Click **Focus sessions** below the timer to see counts and durations for today, the last seven days including today, and all time. The timer keeps running while you review your history.
 
-- Wayland、wayland-protocols、libxkbcommon、Vulkan、libsystemd
-- Fontconfig、FreeType、HarfBuzz、FriBidi
-- ALSA、SQLite 3.38+、D-Bus
+When a focus session finishes, Montime records its completion time and duration in seconds. Totals exclude pauses, breaks and unfinished sessions. A session that crosses midnight counts toward the local date it ends. History persists across restarts. Unfinished countdowns do not resume.
+
+Following the [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir/latest/), Montime stores history separately from settings in `$XDG_DATA_HOME/montime/focus.sqlite3`, defaulting to `~/.local/share/montime/focus.sqlite3`. Empty or relative XDG paths fall back to the defaults.
+
+On the first launch after upgrading from v0.0.1, Montime imports settings and history independently from the old `pomodoro` directories. Existing `montime` files take precedence. The original files remain in place.
+
+## Build and run
+
+Montime runs on Linux with Wayland and a Vulkan 1.3 driver. The Chinese interface also needs a Chinese font. Building requires Rust 1.85+, Git, pkg-config, Meson 1.8+, Ninja, a compiler with C23 `#embed` support, libclang, slangc, spirv-val and the following development files.
+
+- Wayland, wayland-protocols, libxkbcommon, Vulkan, libsystemd
+- Fontconfig, FreeType, HarfBuzz, FriBidi
+- ALSA, SQLite 3.38+, D-Bus
 
 ```sh
 cargo build --locked --release
 ./target/release/montime
 ```
 
-Cargo 按锁文件获取 Optics 0.0.124，默认将其静态链接到程序。无需另外克隆 Optics。SQLite 和其他系统库由发行版提供。
+Cargo fetches Optics 0.0.124 from the lockfile and links it statically by default. No separate Optics checkout is needed. Your distribution provides SQLite and the other system libraries.
 
-## 发行版打包
+## Distribution packaging
 
-桌面资源位于 [data](data)，应用 ID 为 `com.hihusky.montime`。下表以 `/usr` 为安装前缀。
+The [data](data) directory contains the desktop assets. The application ID is `com.hihusky.montime`. The table assumes a `/usr` prefix.
 
-| 上游文件 | 安装位置 |
+| Source | Install location |
 | --- | --- |
 | `target/release/montime` | `/usr/bin/montime` |
 | `data/com.hihusky.montime.desktop` | `/usr/share/applications/` |
 | `data/com.hihusky.montime.metainfo.xml` | `/usr/share/metainfo/` |
-| `data/icons/hicolor/` | `/usr/share/icons/hicolor/`，保留尺寸和 `apps` 子目录 |
-| `LICENSE`、`THIRD_PARTY_NOTICES` | `/usr/share/licenses/montime/` |
+| `data/icons/hicolor/` | `/usr/share/icons/hicolor/` preserving the size and `apps` subdirectories |
+| `LICENSE`, `THIRD_PARTY_NOTICES` | `/usr/share/licenses/montime/` |
 
-图标提供可缩放 SVG 和 16、24、32、48、64、128、256、512 像素的 PNG。AppStream 默认截图对应 [docs/preview.png](docs/preview.png)。桌面文件、图标、AppStream、Wayland 和 D-Bus 使用同一个应用 ID。发行版自行管理安装、升级和卸载。
+Icons are available as scalable SVG and as PNGs at 16, 24, 32, 48, 64, 128, 256 and 512 pixels. The default AppStream screenshot corresponds to [docs/preview.png](docs/preview.png). The desktop file, icons, AppStream, Wayland and D-Bus share the application ID. Distributions manage installation, upgrades and removal.
 
 ```sh
 desktop-file-validate data/*.desktop
 appstreamcli validate --strict --no-net data/*.metainfo.xml
 ```
 
-## 测试
+## Tests
 
-运行 `cargo test --locked` 检查计时、设置、历史记录、音频波形和界面交互。使用独立的会话总线运行以下测试，以模拟通知服务并验证重复启动。
+Run the timer, settings, history, waveform and UI interaction tests in both languages. The desktop test uses a private session bus to simulate a notification service and verify repeated launches.
 
 ```sh
-dbus-run-session -- cargo test --locked desktop_session -- --ignored
+for lang in en zh; do
+    MONTIME_LANG=$lang cargo test --locked
+    MONTIME_LANG=$lang dbus-run-session -- cargo test --locked desktop_session -- --ignored
+done
 ```
 
-运行 `cargo test audio_output -- --ignored` 会通过默认 ALSA 设备播放声音。
+Running `cargo test audio_output -- --ignored` plays sounds through the default ALSA device.
 
-### 中文字体与测试环境
+### Chinese fonts and test environments
 
-应用通过 Optics 使用 Fontconfig 发现宿主字体。运行 `fc-list :lang=zh-cn` 可以检查当前环境能否找到中文字体。运行 `cargo test chinese_glyphs_render_distinctly -- --ignored` 可比较实际渲染的中文字形。
+Optics uses Fontconfig to discover host fonts. Run `fc-list :lang=zh-cn` to check for Chinese fonts and `cargo test chinese_glyphs_render_distinctly -- --ignored` to compare rendered glyphs.
 
-历史记录测试直接使用临时数据库。不要为了隔离数据库把整个进程的 `XDG_DATA_HOME` 指向空目录，这也会改变 Fontconfig 查找用户字体的位置。
+History tests use temporary databases. Avoid pointing the entire process's `XDG_DATA_HOME` at an empty directory to isolate a database, as this also changes where Fontconfig looks for user fonts.
