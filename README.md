@@ -95,3 +95,10 @@ Running `cargo test audio_output -- --ignored` plays sounds through the default 
 Optics uses Fontconfig to discover host fonts. Run `fc-list :lang=zh-cn` to check for Chinese fonts and `cargo test chinese_glyphs_render_distinctly -- --ignored` to compare rendered glyphs.
 
 History tests use temporary databases. Avoid pointing the entire process's `XDG_DATA_HOME` at an empty directory to isolate a database, as this also changes where Fontconfig looks for user fonts.
+
+## Linked worktree
+
+Keep SDK path overrides in the linked `montime-local` worktree.
+Cargo reads `.cargo/config.toml` automatically. Use `--config .cargo/local.toml`
+for an explicit override. Both files are ignored. Review `git diff --cached`
+before committing and keep path-based lockfile changes out of `main`.

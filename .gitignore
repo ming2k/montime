@@ -1,1 +1,5 @@
 /target/
+
+# Worktree-specific Cargo overrides
+/.cargo/local.toml
+/.cargo/config.toml

@@ -92,3 +92,10 @@ dbus-run-session -- cargo test --locked desktop_session -- --ignored
 应用通过 Optics 使用 Fontconfig 发现宿主字体。运行 `fc-list :lang=zh-cn` 可以检查当前环境能否找到中文字体。运行 `cargo test chinese_glyphs_render_distinctly -- --ignored` 可比较实际渲染的中文字形。
 
 历史记录测试直接使用临时数据库。不要为了隔离数据库把整个进程的 `XDG_DATA_HOME` 指向空目录，这也会改变 Fontconfig 查找用户字体的位置。
+
+## 本地联调工作树
+
+在联调工作树 `montime-local` 中配置本地 SDK 路径。Cargo 自动读取
+`.cargo/config.toml`，也可以用 `--config .cargo/local.toml` 显式加载。
+Git 忽略这两个文件。提交前用 `git diff --cached` 确认本地路径产生的
+锁文件变化不会进入 `main`。
